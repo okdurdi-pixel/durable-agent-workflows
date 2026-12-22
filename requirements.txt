@@ -1,0 +1,2 @@
+# Standard library only. No third-party dependencies are required
+# to run the core, tests, or demo.

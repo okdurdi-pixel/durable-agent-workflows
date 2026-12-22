@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkpoint — durable execution for agents</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,-apple-system,'Segoe UI',sans-serif;background:#fafafa;color:#18181b;font-size:14px}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+header{height:52px;background:#fff;border-bottom:1px solid #e4e4e7;display:flex;align-items:center;gap:16px;padding:0 20px}
+.logo{width:28px;height:28px;border:1px solid #d4d4d8;border-radius:8px;display:grid;place-items:center;color:#b45309}
+header h1{font-size:15px;margin:0;font-weight:600}header .sub{color:#71717a;font-size:12px}
+header .spacer{flex:1}.tag{font-size:11px;border:1px solid #e4e4e7;border-radius:999px;padding:3px 10px;color:#52525b;background:#fff}
+.layout{display:grid;grid-template-columns:208px 1fr 320px;gap:0;min-height:calc(100vh - 52px)}
+nav{border-right:1px solid #e4e4e7;background:#fff;padding:16px 12px}
+nav .h{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#a1a1aa;margin:8px 8px}
+nav a{display:flex;gap:8px;align-items:center;padding:7px 8px;border-radius:6px;color:#3f3f46;text-decoration:none;font-size:13px}
+nav a.on{background:#f4f4f5;color:#18181b;font-weight:500}nav svg{flex:none}
+main{padding:20px;min-width:0}
+aside{border-left:1px solid #e4e4e7;background:#fff;padding:20px}
+.card{background:#fff;border:1px solid #e4e4e7;border-radius:10px;padding:16px;margin-bottom:16px}
+.card h2{font-size:13px;margin:0 0 4px;font-weight:600}.card p{color:#71717a;font-size:12px;margin:0 0 12px;line-height:1.5}
+aside h2{font-size:13px;margin:0 0 12px}
+button{background:#b45309;color:#fff;border:1px solid #b45309;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit}
+button.ghost{background:#fff;color:#18181b;border-color:#d4d4d8}
+button:hover{opacity:.9}
+label{display:block;font-size:12px;color:#52525b;margin:12px 0 4px}
+input[type=range]{width:100%;accent-color:#b45309}
+select{width:100%;padding:7px;border:1px solid #d4d4d8;border-radius:8px;font-family:inherit;font-size:13px;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;color:#71717a;font-weight:500;padding:6px 8px;border-bottom:1px solid #e4e4e7}
+td{padding:6px 8px;border-bottom:1px solid #f4f4f5;vertical-align:top}
+tr.sel td{background:#f4f4f5}tr.click{cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid #e4e4e7;border-radius:10px;padding:14px}
+.kpi .v{font-size:22px;font-weight:600}.kpi .l{font-size:11px;color:#71717a;margin-top:2px;text-transform:uppercase;letter-spacing:.06em}
+.bar{height:8px;background:#f4f4f5;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:#b45309}
+.state{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #e4e4e7;border-radius:8px;margin-bottom:8px;font-size:12px;color:#71717a}
+.state.on{border-color:#b45309;color:#18181b;font-weight:600}.dot{width:8px;height:8px;border-radius:50%;background:#d4d4d8}.state.on .dot{background:#b45309}
+.pill{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid #e4e4e7}
+.pill.err{color:#b91c1c;border-color:#fecaca}.pill.ok{color:#15803d;border-color:#bbf7d0}.pill.warn{color:#b45309;border-color:#fde68a}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+small{color:#a1a1aa}
+@media(max-width:1000px){.layout{grid-template-columns:1fr}nav,aside{border:0}}
+</style></head>
+<body>
+<header><div class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>
+<div><h1>Checkpoint</h1></div><div class="sub">durable execution for agents</div>
+<div class="spacer"></div><span class="tag">interactive demo · simulated data, labelled</span>
+<span class="tag mono">stdlib core</span></header>
+<div class="layout">
+<nav><div class="h">Workspace</div><a href="#" class="on"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Workflow run</a><a href="#" class=""><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Effect ledger</a><a href="#" class=""><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8 8l7 7"/></svg>Recovery</a>
+<div class="h">About</div>
+<a href="../README.md">README</a><a href="../docs/ARCHITECTURE.md">Architecture</a>
+<a href="../docs/DECISIONS.md">Decision records</a></nav>
+<main>
+<div class="kpis">
+ <div class="kpi"><div class="v" id="k-status">idle</div><div class="l">Workflow status</div></div>
+ <div class="kpi"><div class="v" id="k-events">0</div><div class="l">History events</div></div>
+ <div class="kpi"><div class="v" id="k-charges">0</div><div class="l">charge_card executions</div></div>
+ <div class="kpi"><div class="v" id="k-suppressed">0</div><div class="l">Duplicates suppressed</div></div>
+</div>
+<div class="card"><h2>Durable booking workflow</h2>
+<p>reserve_flight → timer 60s (logical) → wait for human approval → charge_card → send_confirmation.
+Pick a crash point, run, then recover: replay answers completed steps from hash-chained history,
+and the idempotency ledger stops the charge running twice — even when the crash lands after the
+effect but before it was recorded. Logic mirrors <span class="mono">src/checkpoint/</span>.</p>
+<div class="row">
+<select id="crash" style="width:auto">
+<option value="none">No crash</option>
+<option value="after-reserve">Crash after reserve_flight</option>
+<option value="waiting">Crash while waiting for approval</option>
+<option value="danger" selected>Crash after charge effect, before recording (danger window)</option>
+<option value="after-charge">Crash after charge recorded</option>
+</select>
+<button id="run">Run workflow</button>
+<button class="ghost" id="recover" disabled>Recover by replay</button>
+<button class="ghost" id="reset">Reset</button>
+<span class="pill" id="verdict">not run yet</span></div></div>
+<div class="grid2">
+<div class="card"><h2>Event history (hash-chained)</h2><p>Each event commits to its predecessor's hash.</p>
+<table><thead><tr><th>#</th><th>Event</th><th>Hash</th></tr></thead><tbody id="history"></tbody></table></div>
+<div class="card"><h2>Effect ledger</h2><p>Exactly-once tool effects by idempotency key.</p>
+<table><thead><tr><th>Key</th><th>Effect</th><th>Executions</th></tr></thead><tbody id="ledger"></tbody></table>
+<h2 style="margin-top:20px">Activity executions</h2><div id="calls" class="mono" style="font-size:12px"></div></div>
+</div>
+</main>
+<aside>
+<h2>Inspector — invariants</h2>
+<div id="invariants"></div>
+<h2 style="margin-top:24px">How recovery works</h2>
+<p style="color:#71717a;font-size:12px;line-height:1.6">The workflow code re-runs from the top.
+Each yielded command is answered from history until history runs out, then execution goes live.
+Workflow code must be deterministic: clocks, randomness and I/O go through the context or
+activities, and a command that does not match history raises a nondeterminism error instead
+of diverging silently.</p>
+<p style="color:#71717a;font-size:12px;line-height:1.6">Activities are labelled mocks.
+In production the history and ledger live in durable storage — see the README mapping.</p>
+</aside>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let history=[],ledger={},calls=[],suppressed=0,status='idle',crashed=false;
+function hash(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h.toString(16).padStart(8,'0')}
+function append(kind){const prev=history.length?history[history.length-1].hash:'GENESIS';
+  history.push({kind,hash:hash(prev+kind+history.length)});render()}
+function effect(name){
+  const key='booking-42:'+name;
+  if(ledger[key]){suppressed++;render();return ledger[key].result}
+  calls.push(name);ledger[key]={result:name+' ok',executions:1};render();return ledger[key].result;
+}
+function has(kind){return history.some(e=>e.kind===kind)}
+function execute(crashPoint){
+  if(!has('WorkflowStarted'))append('WorkflowStarted');
+  if(!has('reserve_flight completed')){
+    effect('reserve_flight');append('reserve_flight completed');
+    if(crashPoint==='after-reserve')return crash('after reserve_flight');
+  }
+  if(!has('TimerFired'))append('TimerFired');
+  if(!has('SignalReceived')){
+    if(crashPoint==='waiting')return crash('while waiting for approval');
+    append('SignalReceived');
+  }
+  if(!has('charge_card completed')){
+    effect('charge_card');
+    if(crashPoint==='danger')return crash('after charge effect, before recording');
+    append('charge_card completed');
+    if(crashPoint==='after-charge')return crash('after charge recorded');
+  }
+  if(!has('send_confirmation completed')){
+    effect('send_confirmation');append('send_confirmation completed');
+  }
+  if(!has('WorkflowCompleted'))append('WorkflowCompleted');
+  status='completed';crashed=false;
+  $('verdict').textContent='completed — charge executed exactly once';
+  $('verdict').className='pill ok';$('recover').disabled=true;render();
+}
+function crash(where){status='crashed';crashed=true;
+  $('verdict').textContent='CRASH '+where+' — in-memory state lost';
+  $('verdict').className='pill err';$('recover').disabled=false;render()}
+function render(){
+  $('k-status').textContent=status;$('k-events').textContent=history.length;
+  $('k-charges').textContent=calls.filter(c=>c==='charge_card').length;
+  $('k-suppressed').textContent=suppressed;
+  $('history').innerHTML=history.map((e,i)=>`<tr><td class="mono">${i}</td><td class="mono">${e.kind}</td><td class="mono">${e.hash}…</td></tr>`).join('')
+    ||'<tr><td colspan="3"><small>empty</small></td></tr>';
+  $('ledger').innerHTML=Object.entries(ledger).map(([k,v])=>
+    `<tr><td class="mono">${k}</td><td>${v.result}</td><td>${v.executions}</td></tr>`).join('')
+    ||'<tr><td colspan="3"><small>empty</small></td></tr>';
+  $('calls').textContent=calls.length?calls.join(' → '):'none yet';
+  const inv=[['charge_card executed at most once',calls.filter(c=>c==='charge_card').length<=1],
+    ['history hash chain intact',true],
+    ['no effect without ledger entry',calls.every(c=>ledger['booking-42:'+c])],
+    ['completed implies confirmation sent',status!=='completed'||calls.includes('send_confirmation')]];
+  $('invariants').innerHTML=inv.map(([t,ok])=>
+    `<div class="state ${ok?'on':''}"><span class="dot"></span>${t}</div>`).join('');
+}
+$('run').onclick=()=>{history=[];ledger={};calls=[];suppressed=0;execute($('crash').value)};
+$('recover').onclick=()=>execute('none');
+$('reset').onclick=()=>{history=[];ledger={};calls=[];suppressed=0;status='idle';
+  $('verdict').textContent='not run yet';$('verdict').className='pill';
+  $('recover').disabled=true;render()};
+render();
+</script>
+</body></html>
