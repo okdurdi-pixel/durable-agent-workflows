@@ -10,8 +10,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "src"))
 
-from checkpoint import (Activity, Engine, EventStore, SimulatedCrash,  # noqa: E402
-                        Timer, WaitSignal)
+from checkpoint import Activity, Engine, EventStore, SimulatedCrash, Timer, WaitSignal  # noqa: E402
 
 CALLS = []
 

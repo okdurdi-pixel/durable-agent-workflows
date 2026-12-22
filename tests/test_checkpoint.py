@@ -6,9 +6,19 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from checkpoint import (  # noqa: E402
-    DEFAULT_VERSION, Activity, ActivityError, EffectLedger, Engine, EventStore,
-    GetVersion, IdempotencyConflict, NonDeterminismError, RetryPolicy,
-    SimulatedCrash, Timer, WaitSignal,
+    DEFAULT_VERSION,
+    Activity,
+    ActivityError,
+    EffectLedger,
+    Engine,
+    EventStore,
+    GetVersion,
+    IdempotencyConflict,
+    NonDeterminismError,
+    RetryPolicy,
+    SimulatedCrash,
+    Timer,
+    WaitSignal,
 )
 
 

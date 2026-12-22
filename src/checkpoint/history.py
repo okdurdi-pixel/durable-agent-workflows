@@ -74,7 +74,7 @@ class EventStore:
         }
 
     @classmethod
-    def restore(cls, snap: dict) -> "EventStore":
+    def restore(cls, snap: dict) -> EventStore:
         store = cls(snap["workflow_id"],
                     [Event(**e) for e in snap["events"]])
         if len(store.events) != snap["history_len"]:
@@ -89,5 +89,5 @@ class EventStore:
         return json.dumps(self.snapshot())
 
     @classmethod
-    def from_json(cls, text: str) -> "EventStore":
+    def from_json(cls, text: str) -> EventStore:
         return cls.restore(json.loads(text))

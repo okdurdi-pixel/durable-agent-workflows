@@ -59,7 +59,7 @@ class EffectLedger:
                 "suppressed_duplicates": self.suppressed_duplicates}
 
     @classmethod
-    def restore(cls, snap: dict) -> "EffectLedger":
+    def restore(cls, snap: dict) -> EffectLedger:
         ledger = cls(suppressed_duplicates=snap.get("suppressed_duplicates", 0))
         for key, r in snap["records"].items():
             ledger.records[key] = EffectRecord(
